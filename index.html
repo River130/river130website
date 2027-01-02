@@ -1,1501 +1,703 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>社内新聞・ニュースレターメーカー | Company Newspaper Studio</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>画像アニメーションGIFメーカー - River130</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: 新聞用の明朝体 & UI・モダン用のゴシック体 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
-            serif: ['"Noto Serif JP"', 'serif'],
-          }
-        }
-      }
-    }
-  </script>
-
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet" />
   <style>
-    /* 基本スタイル */
     body {
-      font-family: "Inter", "Noto Sans JP", sans-serif;
-      background-color: #f1f5f9;
-      color: #1e293b;
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 55%, #020617 100%);
+      color: #f8fafc;
     }
-
-    /* スクロールバーの微調整 */
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-    /* 新聞紙面コンテナ（画面プレビュー時: A4縦比率 210x297） */
-    .paper-sheet {
-      width: 210mm;
-      min-height: 297mm;
-      background: #ffffff;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-      padding: 10mm 11mm;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transform-origin: top center;
-      transition: background-color 0.25s ease, color 0.25s ease;
-    }
-
-    /* テーマ別スタイル */
-    .theme-classic {
-      font-family: "Noto Serif JP", serif;
-      background-color: #fdfcf7;
-      color: #1a1a1a;
-    }
-    .theme-classic .accent-border { border-color: #1a1a1a; }
-    .theme-classic .accent-bg { background-color: #1a1a1a; color: #fdfcf7; }
-    .theme-classic .accent-text { color: #7f1d1d; }
-    .theme-classic .box-bg { background-color: #f4f1e6; border-color: #d6d0be; }
-
-    .theme-modern {
-      font-family: "Noto Sans JP", sans-serif;
-      background-color: #ffffff;
-      color: #0f172a;
-    }
-    .theme-modern .accent-border { border-color: #0f172a; }
-    .theme-modern .accent-bg { background-color: #0369a1; color: #ffffff; }
-    .theme-modern .accent-text { color: #0369a1; }
-    .theme-modern .box-bg { background-color: #f0f9ff; border-color: #bae6fd; }
-
-    .theme-warm {
-      font-family: "Noto Sans JP", sans-serif;
-      background-color: #fffdf9;
-      color: #292524;
-    }
-    .theme-warm .accent-border { border-color: #9a3412; }
-    .theme-warm .accent-bg { background-color: #ea580c; color: #ffffff; }
-    .theme-warm .accent-text { color: #c2410c; }
-    .theme-warm .box-bg { background-color: #fff7ed; border-color: #fed7aa; }
-
-    /* スポーツ紙風インパクトカラーテーマ */
-    .theme-sports {
-      font-family: "Noto Sans JP", sans-serif;
-      background-color: #fffef5;
-      color: #0f172a;
-    }
-    .theme-sports .accent-border { border-color: #dc2626; }
-    .theme-sports .accent-bg { background-color: #dc2626; color: #ffffff; }
-    .theme-sports .accent-text { color: #dc2626; }
-    .theme-sports .box-bg { background-color: #fef9c3; border-color: #dc2626; }
-    .theme-sports #prev-paper-title {
-      color: #dc2626;
-      letter-spacing: 0.04em;
-      text-shadow: 2px 2px 0 #fde047;
-    }
-    .theme-sports #prev-lead-title {
-      background: linear-gradient(transparent 62%, #fef08a 62%);
-      display: inline;
-      padding: 0 2px;
-      font-size: 21pt;
-      line-height: 1.25;
-    }
-    .theme-sports #prev-issue-badge {
-      background-color: #0f172a;
-      color: #facc15;
-      border: 1.5px solid #dc2626;
-    }
-    .theme-sports #prev-highlight-value {
-      color: #b91c1c;
-    }
-
-    /* 本文の読みやすい行間と改行保持 */
-    .article-body {
-      white-space: pre-wrap;
-      line-height: 1.55;
-      font-size: 9.2pt;
-      text-align: justify;
-      word-break: break-word;
-    }
-    .article-body-sm {
-      white-space: pre-wrap;
-      line-height: 1.5;
-      font-size: 8.4pt;
-      text-align: justify;
-      word-break: break-word;
-    }
-
-    /* スマホ・タブレット向けプレビュー縮小 */
-    .preview-scale-wrapper {
-      width: 100%;
-      overflow-x: auto;
-      display: flex;
-      justify-content: center;
-      padding: 16px 0 40px;
-    }
-
-    /* ===== A4縦1ページ完全収容・印刷専用CSS ===== */
-    @page {
-      size: A4 portrait;
-      margin: 6mm;
-    }
-
-    @media print {
-      body {
-        background: #ffffff !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-
-      .no-print {
-        display: none !important;
-      }
-
-      main, #preview-pane, .preview-scale-wrapper {
-        display: block !important;
-        width: 100% !important;
-        height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-        background: transparent !important;
-      }
-
-      .paper-sheet {
-        width: 100% !important;
-        min-height: 282mm !important;
-        height: 282mm !important;
-        margin: 0 !important;
-        padding: 6mm 7mm !important;
-        box-shadow: none !important;
-        transform: none !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-        overflow: hidden !important;
-      }
+    .drop-active {
+      border-color: #fbbf24 !important;
+      background-color: rgba(251, 191, 36, 0.1) !important;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- ヘッダー（印刷時非表示） -->
-  <header class="no-print sticky top-0 z-40 bg-slate-900 text-white shadow-md">
-    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center text-xl shadow-inner">📰</div>
+  <!-- ヘッダー -->
+  <header class="w-full bg-slate-900/90 backdrop-blur border-b border-slate-700/70 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">🎞️</span>
         <div>
-          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight">社内新聞メーカー</h1>
-          <p class="text-[11px] text-slate-300">社内報・外部向けニュースレター対応 ／ A4縦1ページ PDF・テキスト出力</p>
+          <h1 class="text-base sm:text-lg font-black text-amber-400 leading-tight">
+            画像アニメーションGIFメーカー
+          </h1>
+          <p class="text-[11px] text-slate-400">静止画に火の粉・光沢・ズームを重ねてGIF化（完全ローカル処理）</p>
         </div>
       </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- テンプレート切替 -->
-        <select id="preset-selector" class="bg-slate-800 border border-slate-700 text-xs sm:text-sm text-white rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-sky-400">
-          <option value="">✨ サンプル読込...</option>
-          <option value="corporate">🏢 一般企業・社内報</option>
-          <option value="logistics">🚚 軽貨物・安全通信</option>
-          <option value="team">☕ 店舗・チームだより</option>
-          <option value="external">📢 外部発信・ニュースレター</option>
-          <option value="sports">⚽ スポーツ・試合結果号外</option>
-        </select>
-
-        <button id="btn-open-archive" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5">
-          <span>🗂️</span><span class="hidden sm:inline">バックナンバー</span><span class="sm:hidden">履歴</span>
-        </button>
-
-        <button id="btn-copy-text" class="bg-slate-700 hover:bg-slate-600 active:scale-95 transition text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5">
-          <span>📋</span><span class="hidden sm:inline">テキスト版コピー</span><span class="sm:hidden">コピー</span>
-        </button>
-
-        <button id="btn-print" class="bg-sky-500 hover:bg-sky-400 active:scale-95 transition text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow flex items-center gap-1.5">
-          <span>🖨️</span><span>A4印刷 / PDF</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- モバイル用タブ切替（lg未満のみ表示） -->
-    <div class="lg:hidden flex border-t border-slate-700 bg-slate-800">
-      <button id="tab-edit" class="flex-1 py-2.5 text-sm font-bold text-sky-400 border-b-2 border-sky-400 transition">✏️ 編集パネル</button>
-      <button id="tab-preview" class="flex-1 py-2.5 text-sm font-semibold text-slate-300 border-b-2 border-transparent transition">👁️ 新聞プレビュー</button>
+      <span class="hidden sm:inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+        外部送信なし / 登録不要
+      </span>
     </div>
   </header>
 
-  <!-- メイン2カラムレイアウト -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto flex flex-col lg:flex-row">
+  <!-- メインレイアウト -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-    <!-- 左ペイン：編集パネル（印刷時非表示） -->
-    <aside id="editor-pane" class="no-print w-full lg:w-[440px] xl:w-[480px] lg:shrink-0 bg-white border-r border-slate-200 lg:h-[calc(100vh-64px)] lg:overflow-y-auto p-4 sm:p-5 space-y-5">
+    <!-- 左：プレビュー＆ドロップエリア -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+      <div id="drop-zone" class="relative w-full bg-slate-900/80 border-2 border-dashed border-slate-600 rounded-2xl overflow-hidden shadow-2xl transition">
+        <!-- リアルタイムプレビューCanvas -->
+        <canvas id="preview-canvas" class="w-full h-auto block bg-slate-950"></canvas>
 
-      <!-- 0. 自動記事生成（メモから1タップ変換・ローカル完結） -->
-      <section class="bg-gradient-to-br from-sky-50 to-indigo-50 border border-sky-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">✨ 自動記事生成（メモから変換）</h2>
-          <select id="auto-tone" class="bg-white border border-sky-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 focus:outline-none">
-            <option value="corporate">社内報</option>
-            <option value="logistics">安全通信</option>
-            <option value="team">チームだより</option>
-            <option value="external">外部ニュースレター</option>
-            <option value="sports">スポーツ・試合号外</option>
-          </select>
+        <!-- 画像未選択時のオーバーレイ -->
+        <div id="empty-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-950/70 backdrop-blur-sm">
+          <div class="text-5xl mb-3">🖼️</div>
+          <p class="text-base sm:text-lg font-black text-white">ここに画像をドラッグ＆ドロップ</p>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">先ほど生成したヘッダー画像（PNG / JPG / WebP）を選んでください</p>
+          <label class="mt-4 cursor-pointer bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black px-6 py-3 rounded-xl shadow-lg text-sm transition active:scale-95">
+            📁 画像ファイルを選択する
+            <input id="file-input" type="file" accept="image/*" class="hidden" />
+          </label>
         </div>
-        <textarea id="input-auto-memo" rows="3" class="w-full bg-white border border-sky-200 rounded-lg px-3 py-2 text-xs leading-relaxed focus:ring-2 focus:ring-sky-400 focus:outline-none" placeholder="箇条書きのメモや日報を貼り付け...&#10;例：&#10;・今月の顧客満足度が過去最高98%を達成&#10;・新サービスを来月1日より提供開始&#10;・1月15日 オンライン説明会開催"></textarea>
-        <button type="button" id="btn-auto-generate" class="w-full bg-sky-600 hover:bg-sky-500 active:scale-[0.99] transition text-white text-xs font-bold py-2 rounded-lg shadow-sm">✨ 記事を自動生成して紙面に反映</button>
-      </section>
-
-      <!-- デザイン設定 ＆ 配信モード切替 -->
-      <section class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">🎨 デザイン・配信モード</h2>
-          <button id="btn-reset-confirm" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 transition">🗑️ 内容を初期化</button>
-        </div>
-
-        <!-- 配信モード切替（社内用 / 外部発信） -->
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" data-mode="internal" class="mode-btn border-2 rounded-xl px-2.5 py-2 text-xs font-bold transition flex items-center justify-center gap-1.5 bg-white">
-            <span>🏢</span><span>社内用（限定配布）</span>
-          </button>
-          <button type="button" data-mode="external" class="mode-btn border-2 rounded-xl px-2.5 py-2 text-xs font-bold transition flex items-center justify-center gap-1.5 bg-white">
-            <span>📢</span><span>外部発信（社外広報）</span>
-          </button>
-        </div>
-
-        <!-- テーマ切替 -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <button type="button" data-theme="classic" class="theme-btn border-2 rounded-xl p-2 text-center transition bg-[#fdfcf7] text-slate-900">
-            <div class="font-serif font-bold text-sm">新聞</div>
-            <div class="text-[10px] text-slate-500">王道・明朝</div>
-          </button>
-          <button type="button" data-theme="modern" class="theme-btn border-2 rounded-xl p-2 text-center transition bg-white text-slate-900">
-            <div class="font-sans font-bold text-sm text-sky-700">モダン</div>
-            <div class="text-[10px] text-slate-500">IT・ビジネス</div>
-          </button>
-          <button type="button" data-theme="warm" class="theme-btn border-2 rounded-xl p-2 text-center transition bg-[#fffdf9] text-slate-900">
-            <div class="font-sans font-bold text-sm text-orange-600">親しみ</div>
-            <div class="text-[10px] text-slate-500">店舗・広報</div>
-          </button>
-          <button type="button" data-theme="sports" class="theme-btn border-2 rounded-xl p-2 text-center transition bg-[#fef2f2] text-slate-900">
-            <div class="font-sans font-black text-sm text-red-600">スポーツ</div>
-            <div class="text-[10px] text-red-700/80">号外・迫力</div>
-          </button>
-        </div>
-      </section>
-
-      <!-- 1. 題字・ヘッダー情報 -->
-      <section class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
-        <h2 class="text-sm font-bold text-slate-800 border-b border-slate-100 pb-2">1. 新聞の題字・基本情報</h2>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">新聞タイトル（題字）</label>
-          <input type="text" id="input-paper-title" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold focus:ring-2 focus:ring-sky-500 focus:outline-none" placeholder="例：〇〇株式会社 社内新聞">
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">号数</label>
-            <input type="text" id="input-issue" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" placeholder="例：第12号">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">発行日</label>
-            <input type="date" id="input-date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">発行元・部署</label>
-            <input type="text" id="input-publisher" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" placeholder="例：経営本部 広報">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">キャッチコピー</label>
-            <input type="text" id="input-tagline" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" placeholder="例：現場と本部をつなぐ">
-          </div>
-        </div>
-        <!-- 自社ロゴ挿入（任意・ローカル完結） -->
-        <div class="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-dashed border-slate-300">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-xs font-semibold text-slate-700">🏢 自社ロゴ（任意・題字横に表示）</label>
-            <button type="button" id="btn-clear-logo" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 hidden">ロゴを外す</button>
-          </div>
-          <input type="file" id="input-logo-image" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-100 file:text-indigo-700 hover:file:bg-indigo-200 cursor-pointer">
-        </div>
-      </section>
-
-      <!-- 2. トップ記事 -->
-      <section class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
-        <h2 class="text-sm font-bold text-slate-800 border-b border-slate-100 pb-2">2. トップ記事（一面ニュース）</h2>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">大見出し</label>
-          <input type="text" id="input-lead-title" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold focus:ring-2 focus:ring-sky-500 focus:outline-none">
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">サブ見出し</label>
-            <input type="text" id="input-lead-sub" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">執筆者・担当</label>
-            <input type="text" id="input-lead-author" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">記事本文</label>
-          <textarea id="input-lead-body" rows="5" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs leading-relaxed focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
-        </div>
-        <!-- 写真挿入（ローカル完結） -->
-        <div class="space-y-2 bg-slate-50 p-2.5 rounded-xl border border-dashed border-slate-300">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-xs font-semibold text-slate-700">📷 トップ記事の写真（任意）</label>
-            <button type="button" id="btn-clear-image" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 hidden">写真を外す</button>
-          </div>
-          <input type="file" id="input-lead-image" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-100 file:text-sky-700 hover:file:bg-sky-200 cursor-pointer">
-          <input type="text" id="input-lead-caption" class="w-full border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] bg-white" placeholder="写真キャプション（例：表彰式の様子）">
-        </div>
-      </section>
-
-      <!-- 3. サブ記事（追加・削除可能） -->
-      <section class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-          <h2 class="text-sm font-bold text-slate-800">3. サブ記事（最大3本推奨）</h2>
-          <button type="button" id="btn-add-sub" class="bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-2.5 py-1.5 rounded-lg transition">＋ 記事を追加</button>
-        </div>
-        <div id="sub-articles-editor" class="space-y-3"></div>
-      </section>
-
-      <!-- 4. ミニコーナー（数字・予定・編集後記） -->
-      <section class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
-        <h2 class="text-sm font-bold text-slate-800 border-b border-slate-100 pb-2">4. ミニコーナー・編集後記</h2>
-
-        <div class="p-3 bg-slate-50 rounded-xl space-y-2 border border-slate-200">
-          <div class="text-xs font-bold text-slate-700">🏆 今月のピックアップ / ハイライト</div>
-          <div class="grid grid-cols-2 gap-2">
-            <input type="text" id="input-highlight-title" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" placeholder="コーナー見出し">
-            <input type="text" id="input-highlight-value" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-sky-700" placeholder="強調ワード（例：無事故100日）">
-          </div>
-          <textarea id="input-highlight-desc" rows="2" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" placeholder="補足説明"></textarea>
-        </div>
-
-        <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-slate-600">📅 今月の予定・お知らせ（改行区切り）</label>
-          <textarea id="input-schedule" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
-        </div>
-
-        <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-slate-600">✍️ 編集後記</label>
-          <textarea id="input-footer-note" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
-        </div>
-
-        <!-- QRコード案内欄（任意） -->
-        <div class="p-3 bg-slate-50 rounded-xl space-y-2 border border-slate-200">
-          <div class="text-xs font-bold text-slate-700">📱 案内QRコード（HP・SNS・アンケート等）</div>
-          <input type="text" id="input-qr-label" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none" placeholder="QRの見出し（例：公式サイトはこちら）">
-          <input type="url" id="input-qr-url" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none" placeholder="https://...（空欄なら紙面に非表示）">
-        </div>
-      </section>
-
-      <!-- フッター案内（印刷時非表示・控えめなnote誘導リンク） -->
-      <div class="text-center text-[11px] text-slate-400 pb-6 space-y-1.5">
-        <p>入力内容は自動で端末内（ブラウザ）に保存されます。</p>
-        <p>
-          <a href="https://note.com/" target="_blank" rel="noopener noreferrer" class="text-slate-500 hover:text-sky-600 underline underline-offset-2 transition">
-            ⚙️ 自動集計・Gemini全自動起案GASコード＆導入ガイド（note）
-          </a>
-        </p>
       </div>
-    </aside>
 
-    <!-- 右ペイン：新聞リアルタイムプレビュー -->
-    <section id="preview-pane" class="hidden lg:flex flex-1 flex-col items-center bg-slate-200/80 lg:h-[calc(100vh-64px)] lg:overflow-y-auto px-2 sm:px-6">
-      <div class="no-print w-full max-w-[210mm] flex items-center justify-between pt-4 pb-1 px-1 text-xs text-slate-600">
-        <span class="font-semibold flex items-center gap-1.5">📄 A4縦 1ページ 仕上がりプレビュー</span>
+      <!-- 状態バー -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 bg-slate-900/70 border border-slate-700/70 rounded-xl px-4 py-2.5">
+        <div id="status-text" class="font-bold text-slate-300">画像を読み込むとアニメーションが自動再生されます</div>
         <div class="flex items-center gap-2">
-          <button type="button" id="btn-zoom-out" class="bg-white border border-slate-300 rounded px-2 py-0.5 hover:bg-slate-50 font-bold">−</button>
-          <span id="zoom-label" class="w-10 text-center font-mono">100%</span>
-          <button type="button" id="btn-zoom-in" class="bg-white border border-slate-300 rounded px-2 py-0.5 hover:bg-slate-50 font-bold">＋</button>
+          <label class="cursor-pointer text-amber-400 hover:text-amber-300 font-bold underline">
+            別の画像に変更
+            <input id="file-input-sub" type="file" accept="image/*" class="hidden" />
+          </label>
         </div>
       </div>
 
-      <div class="preview-scale-wrapper">
-        <!-- 印刷対象エリア -->
-        <article id="newspaper-canvas" class="paper-sheet theme-classic">
+      <!-- 書き出し進捗バー -->
+      <div id="progress-box" class="hidden bg-slate-900 border border-amber-500/50 rounded-xl p-3">
+        <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+          <span id="progress-label" class="text-amber-300">GIFエンコード中...</span>
+          <span id="progress-pct" class="text-white tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all duration-100" style="width: 0%;"></div>
+        </div>
+      </div>
 
-          <!-- 上部ブロック -->
-          <div class="space-y-3">
-            <!-- 題字・ヘッダー -->
-            <header class="border-b-4 border-double accent-border pb-2">
-              <div class="flex items-center justify-between text-[8pt] font-bold tracking-wider pb-1 border-b accent-border mb-1.5 opacity-90">
-                <span id="prev-tagline">現場と本部をつなぐ</span>
-                <span id="prev-publisher">発行：経営本部 広報</span>
-                <span id="prev-date-issue">2026年12月27日 発行</span>
-              </div>
-              <div class="flex items-end justify-between gap-4">
-                <div class="flex items-center gap-3 min-w-0">
-                  <img id="prev-logo-image" src="" alt="ロゴ" class="hidden h-10 w-auto max-w-[120px] object-contain shrink-0">
-                  <h1 id="prev-paper-title" class="text-[26pt] sm:text-[29pt] font-black tracking-[0.1em] leading-none truncate">社内新聞</h1>
-                </div>
-                <div class="text-right shrink-0">
-                  <span id="prev-issue-badge" class="inline-block accent-bg text-[8.5pt] font-bold px-2.5 py-0.5 rounded-sm tracking-widest">創刊号</span>
-                </div>
-              </div>
-            </header>
-
-            <!-- トップ記事 -->
-            <section class="border-b-2 accent-border pb-3">
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="accent-bg text-[7.5pt] font-bold px-2 py-0.5 tracking-widest">TOP NEWS</span>
-                <span id="prev-lead-author" class="text-[8pt] font-semibold opacity-80"></span>
-              </div>
-              <h2 id="prev-lead-title" class="text-[19pt] font-black leading-tight mb-1 tracking-tight"></h2>
-              <p id="prev-lead-sub" class="text-[10pt] font-bold accent-text mb-2"></p>
-
-              <!-- トップ記事：テキスト＋写真（写真有無でレイアウト自動調整） -->
-              <div id="prev-lead-content-grid" class="grid grid-cols-1 gap-3 items-start">
-                <div id="prev-lead-image-wrap" class="hidden">
-                  <img id="prev-lead-image" src="" alt="トップ記事写真" class="w-full h-44 object-cover border accent-border">
-                  <p id="prev-lead-caption" class="text-[7.2pt] opacity-75 mt-1 leading-tight"></p>
-                </div>
-                <p id="prev-lead-body" class="article-body"></p>
-              </div>
-            </section>
-
-            <!-- メイン中段：サブ記事グリッド -->
-            <section id="prev-sub-grid" class="grid grid-cols-2 gap-4 pt-1"></section>
-          </div>
-
-          <!-- 下部ブロック：ミニコーナー・予定・編集後記 -->
-          <footer class="space-y-2.5 pt-3 mt-3 border-t-2 accent-border">
-            <div class="grid grid-cols-12 gap-3">
-              <!-- 今月のピックアップ -->
-              <div class="col-span-5 box-bg border rounded-sm p-2.5 flex flex-col justify-between">
-                <div>
-                  <div id="prev-highlight-title" class="text-[8pt] font-black accent-text tracking-wide border-b border-current/20 pb-1 mb-1">今月のピックアップ</div>
-                  <div id="prev-highlight-value" class="text-[14pt] font-black leading-tight my-1"></div>
-                </div>
-                <p id="prev-highlight-desc" class="text-[7.6pt] leading-snug opacity-85"></p>
-              </div>
-
-              <!-- 今月の予定・お知らせ -->
-              <div class="col-span-7 box-bg border rounded-sm p-2.5">
-                <div class="text-[8pt] font-black accent-text tracking-wide border-b border-current/20 pb-1 mb-1">📅 今月の予定・お知らせ</div>
-                <ul id="prev-schedule" class="text-[7.9pt] leading-relaxed list-disc pl-4 space-y-0.5"></ul>
-              </div>
-            </div>
-
-            <!-- 編集後記 ＋ 任意QRコード -->
-            <div class="box-bg border rounded-sm px-3 py-2 flex items-center gap-3">
-              <div class="flex items-start gap-2.5 flex-1 min-w-0">
-                <span class="accent-bg text-[7.5pt] font-bold px-2 py-0.5 shrink-0 mt-0.5">編集後記</span>
-                <p id="prev-footer-note" class="text-[8pt] leading-relaxed flex-1"></p>
-              </div>
-              <div id="prev-qr-wrap" class="hidden shrink-0 flex items-center gap-2 pl-3 border-l border-current/20">
-                <img id="prev-qr-img" src="" alt="QRコード" class="w-12 h-12 bg-white p-0.5 border border-slate-300 rounded-sm" onerror="this.style.display='none'">
-                <div class="text-[6.8pt] leading-tight max-w-[85px]">
-                  <div id="prev-qr-label" class="font-bold"></div>
-                  <div class="opacity-70 mt-0.5">スマホで読取</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- コピーライト（社内用 / 外部発信で自動切替） -->
-            <div class="flex items-center justify-between text-[7pt] opacity-65 pt-0.5">
-              <span id="prev-footer-pub">社内限定・無断転載禁止</span>
-              <span id="prev-footer-right">Created with 社内新聞メーカー</span>
-            </div>
-          </footer>
-        </article>
+      <!-- 完成GIFプレビュー＆ダウンロード結果 -->
+      <div id="result-box" class="hidden bg-slate-900/90 border border-emerald-500/60 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-black text-emerald-400">✅ GIFアニメーションが完成しました！</h2>
+          <span id="result-meta" class="text-[11px] text-slate-400"></span>
+        </div>
+        <img id="result-gif" alt="完成したGIFアニメーション" class="w-full rounded-xl border border-slate-700 shadow-lg" />
+        <a id="download-link" download="japan_unification_animated.gif" class="block w-full text-center bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black py-3 rounded-xl shadow-lg text-sm transition">
+          ⬇️ GIFファイルを保存する
+        </a>
       </div>
     </section>
+
+    <!-- 右：エフェクト＆書き出し設定パネル -->
+    <aside class="lg:col-span-4 bg-slate-900/85 border border-slate-700/80 rounded-2xl p-4 shadow-xl flex flex-col gap-4">
+      <h2 class="text-sm font-black text-amber-400 border-b border-slate-700/70 pb-2">
+        ⚡ アニメーション演出
+      </h2>
+
+      <!-- エフェクト切替トグル群 -->
+      <div class="space-y-2.5 text-sm">
+        <label class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 cursor-pointer">
+          <div>
+            <div class="font-bold text-white">🔥 火の粉・光の粒</div>
+            <div class="text-[10px] text-slate-400">戦国風の embers が舞い上がります</div>
+          </div>
+          <input id="fx-embers" type="checkbox" checked class="w-5 h-5 accent-amber-500" />
+        </label>
+
+        <label class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 cursor-pointer">
+          <div>
+            <div class="font-bold text-white">✨ ゴールド光沢スキャン</div>
+            <div class="text-[10px] text-slate-400">斜めにキラリと光が走ります</div>
+          </div>
+          <input id="fx-shine" type="checkbox" checked class="w-5 h-5 accent-amber-500" />
+        </label>
+
+        <label class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 cursor-pointer">
+          <div>
+            <div class="font-bold text-white">🔍 シネマティック微ズーム</div>
+            <div class="text-[10px] text-slate-400">滑らかに拡大・縮小をループ</div>
+          </div>
+          <input id="fx-zoom" type="checkbox" checked class="w-5 h-5 accent-amber-500" />
+        </label>
+
+        <label class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 cursor-pointer">
+          <div>
+            <div class="font-bold text-white">⚡ 周辺光の脈動</div>
+            <div class="text-[10px] text-slate-400">外枠に淡い戦火の鼓動を追加</div>
+          </div>
+          <input id="fx-pulse" type="checkbox" checked class="w-5 h-5 accent-amber-500" />
+        </label>
+
+        <label class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 cursor-pointer">
+          <div>
+            <div class="font-bold text-white">🌠 電撃スピードライン</div>
+            <div class="text-[10px] text-slate-400">斜めに光の筋が高速で駆け抜ける</div>
+          </div>
+          <input id="fx-streaks" type="checkbox" checked class="w-5 h-5 accent-amber-500" />
+        </label>
+
+        <label class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 cursor-pointer">
+          <div>
+            <div class="font-bold text-white">💥 インパクト鼓動・微振動</div>
+            <div class="text-[10px] text-slate-400">周期的にドンッと響く躍動感を追加</div>
+          </div>
+          <input id="fx-shake" type="checkbox" checked class="w-5 h-5 accent-amber-500" />
+        </label>
+      </div>
+
+      <!-- 出力設定 -->
+      <div class="space-y-3 border-t border-slate-700/70 pt-3 text-xs">
+        <h3 class="font-black text-slate-300">出力サイズ・長さ</h3>
+
+        <div>
+          <label class="flex justify-between font-bold text-slate-300 mb-1">
+            <span>書き出し横幅（軽量化調整）</span>
+            <span id="val-width" class="text-amber-300">640px</span>
+          </label>
+          <select id="opt-width" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold">
+            <option value="480">480px（超軽量・SNS最適）</option>
+            <option value="640" selected>640px（バランス良好・おすすめ）</option>
+            <option value="800">800px（高画質・note記事向け）</option>
+            <option value="1024">1024px（超高画質・容量大きめ）</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="flex justify-between font-bold text-slate-300 mb-1">
+            <span>ループ秒数</span>
+            <span id="val-dur" class="text-amber-300">3.0秒</span>
+          </label>
+          <input id="opt-dur" type="range" min="1.5" max="4.5" step="0.5" value="3.0" class="w-full accent-amber-500" />
+        </div>
+
+        <div>
+          <label class="flex justify-between font-bold text-slate-300 mb-1">
+            <span>フレームレート（滑らかさ）</span>
+            <span id="val-fps" class="text-amber-300">12 fps</span>
+          </label>
+          <input id="opt-fps" type="range" min="8" max="15" step="1" value="12" class="w-full accent-amber-500" />
+        </div>
+      </div>
+
+      <!-- 生成ボタン -->
+      <button id="btn-export" disabled class="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black py-3.5 rounded-xl shadow-lg text-sm transition active:scale-95">
+        🎬 GIFアニメーションを書き出す
+      </button>
+
+      <p class="text-[10px] text-slate-400 leading-relaxed">
+        ※GIFは色数を256色に最適化する仕様上、書き出し幅を <strong>640px〜800px</strong> にすると画質とファイルサイズのバランスが最も良くなります。
+      </p>
+    </aside>
   </main>
 
-  <!-- トースト通知 -->
-  <div id="toast" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-3"></div>
-
-  <!-- 初期化確認モーダル -->
-  <div id="confirm-modal" class="no-print fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
-      <h3 class="text-base font-bold text-slate-900">内容を初期化しますか？</h3>
-      <p class="text-xs text-slate-600 leading-relaxed">現在編集中の記事・写真・設定がクリアされ、初期サンプルに戻ります。この操作は取り消せません。</p>
-      <div class="flex justify-end gap-2">
-        <button id="btn-cancel-reset" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">キャンセル</button>
-        <button id="btn-do-reset" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-lg transition">初期化する</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- バックナンバー＆スプレッドシート連携モーダル -->
-  <div id="archive-modal" class="no-print fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50">
-        <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">🗂️ バックナンバー管理 ＆ シート連携</h3>
-        <button id="btn-close-archive" class="text-slate-500 hover:text-slate-800 text-lg font-bold px-2 py-0.5 rounded-lg hover:bg-slate-200 transition">×</button>
-      </div>
-
-      <div class="p-5 overflow-y-auto space-y-5 flex-1">
-        <!-- 現在の号を保存 -->
-        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-bold text-indigo-900">現在の紙面をバックナンバーへ保存</div>
-            <div id="archive-current-label" class="text-[11px] text-indigo-700 mt-0.5"></div>
-          </div>
-          <button id="btn-save-archive" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition">💾 保存する</button>
-        </div>
-
-        <!-- 保存済み一覧 -->
-        <div class="space-y-2">
-          <div class="text-xs font-bold text-slate-700">保存済みバックナンバー（端末内）</div>
-          <div id="archive-list" class="space-y-2"></div>
-        </div>
-
-        <!-- Googleスプレッドシート連携（GAS） -->
-        <div class="border-t border-slate-200 pt-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div class="text-xs font-bold text-slate-800">📊 Googleスプレッドシート連携（任意）</div>
-            <span class="text-[10px] text-slate-500">GAS Webhook URL</span>
-          </div>
-          <input type="url" id="input-gas-url" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none" placeholder="https://script.google.com/macros/s/.../exec">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <a href="https://note.com/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-slate-500 hover:text-emerald-700 underline underline-offset-2 transition">📖 GASコード＆導入ガイド（note）</a>
-            <button id="btn-send-sheet" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition">📤 現在の号をシートへ送信</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <footer class="text-center text-[10px] text-slate-500 pb-4 px-3">
+    © 2026 River130 ｜ 画像はブラウザ内のみで処理され、外部へアップロードされません。
+  </footer>
 
   <script>
-    const STORAGE_KEY = 'company_newspaper_maker_v1';
-    const ARCHIVE_KEY = 'company_newspaper_archives_v1';
-    const GAS_URL_KEY = 'company_newspaper_gas_url_v1';
+    (function () {
+      'use strict';
 
-    const PRESETS = {
-      corporate: {
-        mode: 'internal',
-        theme: 'classic',
-        paperTitle: '株式会社○○ 社内新聞',
-        issue: '創刊号',
-        date: '2026-12-27',
-        publisher: '経営本部 広報',
-        tagline: '現場と本部をつなぐ',
-        leadTitle: '新年の業務効率化プロジェクトが本格始動！',
-        leadSub: 'デジタル日報とクラウド共有で、毎日の事務負担を大幅軽減',
-        leadAuthor: '編集部',
-        leadBody: '新年を迎え、当社では全社横断の「業務効率化プロジェクト」を本格的にスタートする。日々の報告業務やデータ集計の手間を減らし、本来の価値創造やお客様対応へ時間を使える体制づくりを目指す。\n\n先行導入したチームからは「毎日の入力が数分で終わるようになった」「過去の履歴がすぐ探せて助かる」と好評の声が寄せられている。今月から順次、全メンバー向けに操作ガイドを配布予定だ。',
-        leadImage: '',
-        leadCaption: '',
-        logoImage: '',
-        qrLabel: '操作ガイド・アンケート',
-        qrUrl: '',
-        subArticles: [
-          {
-            category: '社内ニュース',
-            title: '定例ミーティングの開催日変更',
-            body: '来月より月次定例ミーティングを「毎月第2火曜 10:00〜」へ変更します。議題の事前共有は前日17時までにお願いします。',
-            image: ''
-          },
-          {
-            category: 'メンバー紹介',
-            title: '今月のナイスアシスト賞',
-            body: '繁忙期に自らマニュアルを整理し、新人サポートを牽引したメンバーが選出されました。「小さな工夫を全員に共有できて嬉しいです」とのコメントです。',
-            image: ''
-          }
-        ],
-        highlightTitle: '🏆 今月の注目トピック',
-        highlightValue: '事務作業 30% 削減',
-        highlightDesc: 'クラウド共有とテンプレート化により、月間残業時間の削減にもつながっています。',
-        schedule: '1月10日（日） 社内ツール更新メンテナンス\n1月15日（金） 月次経費精算・書類提出締切\n1月22日（金） 全体オンラインミーティング',
-        footerNote: '今年もチーム一丸となって、より働きやすく成果の出る現場をつくっていきましょう！記事のネタやご感想もお待ちしています。'
-      },
-      logistics: {
-        mode: 'internal',
-        theme: 'classic',
-        paperTitle: '安全・業務通信',
-        issue: '第14号',
-        date: '2026-12-27',
-        publisher: '運行管理・安全部',
-        tagline: '今日も無事故・無違反で帰庫',
-        leadTitle: '年末年始の繁忙期、夕暮れ時の「飛び出し」に最大警戒',
-        leadSub: '日没1時間前からの早期点灯と、路地交差点での一時停止を徹底',
-        leadAuthor: '安全管理者',
-        leadBody: '年末にかけて配送量が増加し、住宅街での夕暮れ時・夜間配送が増えている。特に16時〜18時は視界が急激に低下し、歩行者や自転車の発見が遅れやすい「魔の時間帯」だ。\n\n焦り運転を防ぐため、出発前のコース確認と余裕を持った休憩確保を心がけたい。狭い路地から大通りへ出る際は、必ず「一度停止して左右の安全を目視確認」し、無事故で新年を迎えよう。',
-        leadImage: '',
-        leadCaption: '',
-        logoImage: '',
-        qrLabel: '',
-        qrUrl: '',
-        subArticles: [
-          {
-            category: '法令・点検',
-            title: '乗務前アルコールチェック徹底',
-            body: '寒さで検知器が冷えていると誤差が出やすくなります。車内が暖まってから測定し、日常点検（タイヤ空気圧・灯火類）と併せて確実な記録をお願いします。',
-            image: ''
-          },
-          {
-            category: 'KYT（危険予知）',
-            title: '今月の指差し呼称テーマ',
-            body: 'バック駐車の際は「ミラーよし、後方直視よし、障害物なし！」と声を出して確認。焦ったときこそ3秒止まる習慣が、大きな事故を未然に防ぎます。',
-            image: ''
-          }
-        ],
-        highlightTitle: '🛡️ 連続無事故記録',
-        highlightValue: '継続 120日 達成',
-        highlightDesc: 'ドライバー全員の安全意識と丁寧な点検の積み重ねで、記録更新中です！',
-        schedule: '毎週金曜 業務記録簿・CSV保存確認\n月末 確定申告用サマリー・領収書整理\n1月10日 安全管理者定例ミーティング\n1月20日 冬用タイヤ空気圧・溝チェック',
-        footerNote: '繁忙期は体調管理も立派な安全対策です。温かい飲み物で一息入れながら、今月も「安全第一」で走り切りましょう。'
-      },
-      team: {
-        mode: 'internal',
-        theme: 'warm',
-        paperTitle: 'チームまるごと新聞',
-        issue: 'Vol.05',
-        date: '2026-12-27',
-        publisher: 'スタッフ有志・広報部',
-        tagline: 'みんなの「いい仕事」を共有しよう',
-        leadTitle: 'お客様からの「ありがとう」が今月過去最多を記録！',
-        leadSub: '丁寧な挨拶と迅速なフォロー対応がリピートにつながりました',
-        leadAuthor: '店長・リーダー一同',
-        leadBody: '今月のアンケートおよび口コミで、「説明がとても分かりやすかった」「笑顔で対応してくれて安心した」といった嬉しいお声を数多くいただいた。\n\n忙しい時間帯でもお互いにインカムやメモで情報を共有し、誰か一人が抱え込まないチームワークが実を結んだ結果だ。これからも居心地の良い現場を全員で育てていきたい。',
-        leadImage: '',
-        leadCaption: '',
-        logoImage: '',
-        qrLabel: '',
-        qrUrl: '',
-        subArticles: [
-          {
-            category: 'お知らせ',
-            title: 'シフト提出ルールの一部変更',
-            body: '来月より翌月シフトの提出締切が「毎月15日」に統一されます。希望休がある方はお早めに共有シートへご記入ください。',
-            image: ''
-          },
-          {
-            category: 'プチコラム',
-            title: '最近のマイブーム調査！',
-            body: 'スタッフ間で「コンビニの新作スープ」と「朝5分のストレッチ」が密かな流行中。おすすめの温活グッズがあればぜひ教えてください。',
-            image: ''
-          }
-        ],
-        highlightTitle: '🎉 今月のありがとう件数',
-        highlightValue: '合計 38件 獲得',
-        highlightDesc: '過去最高記録を更新しました！日々の細やかな気配りに感謝です。',
-        schedule: '1月8日（金） 新年ミニ交流会\n1月15日（金） 翌月シフト提出締切\n1月25日（月） 備品・在庫たな卸し日',
-        footerNote: '寒い日が続きますが、手洗い・うがいと十分な睡眠で元気に乗り切りましょう！次号のネタ提供もお待ちしています。'
-      },
-      external: {
-        mode: 'external',
-        theme: 'modern',
-        paperTitle: '月刊ニュースレター',
-        issue: '2027年1月号',
-        date: '2026-12-27',
-        publisher: '株式会社○○ 広報室',
-        tagline: '最新情報と取り組みをお届け',
-        leadTitle: '地域の皆様と共に歩む、新年の新サービスを開始します',
-        leadSub: 'オンライン予約とスピード対応を強化し、より快適な体験へ',
-        leadAuthor: '広報担当',
-        leadBody: '平素は格別のご高配を賜り、厚く御礼申し上げます。当社では新年のスタートに合わせ、お客様からご要望の多かった新サービスの提供を開始いたします。\n\nスマートフォンから24時間いつでもお問い合わせ・ご予約が可能になり、これまで以上に迅速かつ丁寧なサポートをお届けできる体制が整いました。詳細は右下のQRコードより公式サイトをご覧ください。',
-        leadImage: '',
-        leadCaption: '',
-        logoImage: '',
-        qrLabel: '公式サイト・詳細はこちら',
-        qrUrl: 'https://example.com',
-        subArticles: [
-          {
-            category: 'サービス案内',
-            title: '年末年始の営業スケジュール',
-            body: '12月30日（水）〜1月3日（日）は休業とさせていただきます。新年は1月4日（月）9:00より通常営業いたします。',
-            image: ''
-          },
-          {
-            category: 'お客様の声',
-            title: 'アンケート満足度98%を達成',
-            body: '多くのお客様より「対応が迅速」「説明が分かりやすい」と温かい評価をいただきました。本年も一層の品質向上に努めてまいります。',
-            image: ''
-          }
-        ],
-        highlightTitle: '✨ 今月のご案内',
-        highlightValue: '初回相談 受付中',
-        highlightDesc: 'お気軽に公式サイトのお問い合わせフォームまたはQRコードからご相談ください。',
-        schedule: '1月4日（月） 新年通常営業スタート\n1月15日（金） オンライン無料相談会\n2月1日（月） 新プラン正式リリース予定',
-        footerNote: '最後までお読みいただきありがとうございます。本年も変わらぬご愛顧のほど、よろしくお願い申し上げます。'
-      },
-      sports: {
-        mode: 'external',
-        theme: 'sports',
-        paperTitle: 'スポーツ応援号外',
-        issue: '第10節 号外',
-        date: '2026-12-28',
-        publisher: '○○サポーターズ編集部',
-        tagline: '熱い試合結果とチーム情報をお届け！',
-        leadTitle: '劇的逆転勝利!! 終了間際の決勝弾で3連勝!',
-        leadSub: 'ホーム戦3-2でライバルを撃破！エースが2得点の活躍',
-        leadAuthor: '現地レポーター',
-        leadBody: 'リーグ第10節のホーム戦は、最後まで目の離せない死闘となった。前半に先制を許す苦しい展開だったが、後半に入って攻撃陣が躍動。\n\n終了間際のラストプレーでエースが値千金の決勝ゴールを叩き込み、3-2の劇的逆転勝利を収めた！これでチームは怒涛の3連勝。スタンドは歓喜の渦に包まれ、次節への勢いは最高潮だ。',
-        leadImage: '',
-        leadCaption: 'ゴール直後に歓喜する選手たち',
-        logoImage: '',
-        qrLabel: 'ハイライト動画・SNS',
-        qrUrl: 'https://example.com',
-        subArticles: [
-          {
-            category: '本日のMVP',
-            title: '2得点のエース「全員の勝利！」',
-            body: '「苦しい時間帯も応援が背中を押してくれた。次の試合も必ず勝ち点3を掴み取ります」と力強いコメントを残した。',
-            image: ''
-          },
-          {
-            category: '注目データ',
-            title: '後半のシュート数12本で圧倒',
-            body: 'ハーフタイムの戦術修正がズバリ的中。運動量で相手を上回り、後半はゲームを完全に支配する内容となった。',
-            image: ''
-          }
-        ],
-        highlightTitle: '🔥 試合スコア結果',
-        highlightValue: '勝利 3 - 2',
-        highlightDesc: 'リーグ戦3連勝！次節もホームで熱い応援をお願いします。',
-        schedule: '1月10日（日） 14:00 第11節（ホーム）\n1月17日（日） 13:00 公開トレーニング\n1月24日（日） 15:00 第12節（アウェイ）',
-        footerNote: '最高の試合をありがとう！SNSシェアや次戦の応援コメントもぜひお寄せください。'
-      }
-    };
-
-    // 現在のアプリ状態
-    let state = JSON.parse(JSON.stringify(PRESETS.corporate));
-    let currentZoom = 100;
-
-    const $ = (id) => document.getElementById(id);
-
-    // トースト表示
-    let toastTimer;
-    function showToast(msg) {
-      const el = $('toast');
-      el.textContent = msg;
-      el.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
-      el.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        el.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
-        el.classList.remove('opacity-100', 'translate-y-0');
-      }, 2400);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function formatDateJa(dateStr) {
-      if (!dateStr) return '';
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn('LocalStorage保存エラー:', e);
-      }
-    }
-
-    function loadState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && typeof parsed === 'object') {
-            state = Object.assign(JSON.parse(JSON.stringify(PRESETS.corporate)), parsed);
-          }
+      // ============================================================
+      // 1. 依存ゼロ・純粋JS GIF89a エンコーダー（RGB332パレット + LZW）
+      //    CORSエラーや外部Worker不要で確実に動作
+      // ============================================================
+      class SimpleGifEncoder {
+        constructor(width, height, delayCs = 8) {
+          this.width = width;
+          this.height = height;
+          this.delayCs = delayCs; // 1/100秒単位
+          this.bytes = [];
+          this.palette = this._buildPalette();
         }
-      } catch (e) {
-        console.warn('LocalStorage読込エラー:', e);
-      }
-    }
 
-    function updateModeButtons() {
-      const currentMode = state.mode || 'internal';
-      document.querySelectorAll('.mode-btn').forEach(btn => {
-        const isActive = btn.dataset.mode === currentMode;
-        btn.classList.toggle('border-emerald-500', isActive && currentMode === 'external');
-        btn.classList.toggle('bg-emerald-50', isActive && currentMode === 'external');
-        btn.classList.toggle('text-emerald-800', isActive && currentMode === 'external');
-        btn.classList.toggle('border-slate-700', isActive && currentMode === 'internal');
-        btn.classList.toggle('bg-slate-800', isActive && currentMode === 'internal');
-        btn.classList.toggle('text-white', isActive && currentMode === 'internal');
-        btn.classList.toggle('border-slate-200', !isActive);
-        btn.classList.toggle('text-slate-600', !isActive);
-      });
-    }
+        // 8bit RGB332（赤3bit・緑3bit・青2bit）の固定256色パレットを作成
+        _buildPalette() {
+          const pal = [];
+          for (let i = 0; i < 256; i++) {
+            const r = Math.round(((i >> 5) & 7) * 255 / 7);
+            const g = Math.round(((i >> 2) & 7) * 255 / 7);
+            const b = Math.round((i & 3) * 255 / 3);
+            pal.push(r, g, b);
+          }
+          return pal;
+        }
 
-    function updateThemeButtons() {
-      document.querySelectorAll('.theme-btn').forEach(btn => {
-        const isActive = btn.dataset.theme === state.theme;
-        btn.classList.toggle('border-sky-500', isActive);
-        btn.classList.toggle('ring-2', isActive);
-        btn.classList.toggle('ring-sky-200', isActive);
-        btn.classList.toggle('border-slate-200', !isActive);
-      });
-    }
+        _w8(v) { this.bytes.push(v & 0xff); }
+        _w16(v) { this._w8(v); this._w8(v >> 8); }
+        _wStr(s) { for (let i = 0; i < s.length; i++) this._w8(s.charCodeAt(i)); }
 
-    function syncInputsFromState() {
-      $('input-paper-title').value = state.paperTitle || '';
-      $('input-issue').value = state.issue || '';
-      $('input-date').value = state.date || '';
-      $('input-publisher').value = state.publisher || '';
-      $('input-tagline').value = state.tagline || '';
-      $('input-lead-title').value = state.leadTitle || '';
-      $('input-lead-sub').value = state.leadSub || '';
-      $('input-lead-author').value = state.leadAuthor || '';
-      $('input-lead-body').value = state.leadBody || '';
-      $('input-lead-caption').value = state.leadCaption || '';
-      $('input-highlight-title').value = state.highlightTitle || '';
-      $('input-highlight-value').value = state.highlightValue || '';
-      $('input-highlight-desc').value = state.highlightDesc || '';
-      $('input-schedule').value = state.schedule || '';
-      $('input-footer-note').value = state.footerNote || '';
-      $('input-qr-label').value = state.qrLabel || '';
-      $('input-qr-url').value = state.qrUrl || '';
+        start() {
+          // GIF89a ヘッダー
+          this._wStr('GIF89a');
+          this._w16(this.width);
+          this._w16(this.height);
+          this._w8(0xf7); // GCTあり・8bitカラー・256色
+          this._w8(0);    // 背景色インデックス
+          this._w8(0);    // アスペクト比
 
-      $('btn-clear-image').classList.toggle('hidden', !state.leadImage);
-      $('btn-clear-logo').classList.toggle('hidden', !state.logoImage);
-      updateModeButtons();
-      updateThemeButtons();
-      renderSubArticlesEditor();
-      renderPreview();
-    }
+          // グローバルカラーテーブル
+          for (let i = 0; i < this.palette.length; i++) {
+            this._w8(this.palette[i]);
+          }
 
-    function renderSubArticlesEditor() {
-      const container = $('sub-articles-editor');
-      container.innerHTML = '';
-      if (!Array.isArray(state.subArticles)) state.subArticles = [];
+          // 無限ループ用 NETSCAPE2.0 拡張ブロック
+          this._w8(0x21); this._w8(0xff); this._w8(11);
+          this._wStr('NETSCAPE2.0');
+          this._w8(3); this._w8(1); this._w16(0); this._w8(0);
+        }
 
-      state.subArticles.forEach((art, idx) => {
-        const card = document.createElement('div');
-        card.className = 'p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2';
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <input type="text" data-sub-idx="${idx}" data-sub-field="category" value="${escapeHtml(art.category)}"
-              class="w-32 border border-slate-300 rounded px-2 py-1 text-[11px] font-bold bg-white" placeholder="カテゴリ">
-            <button type="button" data-remove-sub="${idx}" class="text-[11px] font-semibold text-rose-600 hover:bg-rose-50 px-2 py-0.5 rounded transition">🗑️ 削除</button>
-          </div>
-          <input type="text" data-sub-idx="${idx}" data-sub-field="title" value="${escapeHtml(art.title)}"
-            class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white" placeholder="サブ記事の見出し">
-          <textarea data-sub-idx="${idx}" data-sub-field="body" rows="3"
-            class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white leading-relaxed" placeholder="記事本文">${escapeHtml(art.body)}</textarea>
-          <div class="pt-1 border-t border-slate-200/80 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <label class="text-[11px] font-semibold text-slate-600">📷 サブ記事の写真（任意）</label>
-              <button type="button" data-clear-sub-img="${idx}" class="text-[10px] font-semibold text-slate-500 hover:text-rose-600 ${art.image ? '' : 'hidden'}">写真を外す</button>
-            </div>
-            <input type="file" accept="image/*" data-sub-img="${idx}"
-              class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-sky-100 file:text-sky-700 hover:file:bg-sky-200 cursor-pointer">
-          </div>
-        `;
-        container.appendChild(card);
-      });
+        // RGBA Uint8ClampedArray をディザリング付きでインデックス配列へ変換
+        _quantize(rgba) {
+          const len = this.width * this.height;
+          const out = new Uint8Array(len);
+          for (let i = 0; i < len; i++) {
+            const p = i * 4;
+            // 軽量ベイヤー風の擬似ノイズでグラデーション縞を軽減
+            const n = (((i % this.width) * 13 + Math.floor(i / this.width) * 29) & 15) - 7;
+            const r = Math.min(255, Math.max(0, rgba[p] + n * 1.4));
+            const g = Math.min(255, Math.max(0, rgba[p + 1] + n * 1.4));
+            const b = Math.min(255, Math.max(0, rgba[p + 2] + n * 2.2));
+            const ri = Math.round(r * 7 / 255);
+            const gi = Math.round(g * 7 / 255);
+            const bi = Math.round(b * 3 / 255);
+            out[i] = (ri << 5) | (gi << 2) | bi;
+          }
+          return out;
+        }
 
-      container.querySelectorAll('[data-sub-idx]').forEach(el => {
-        el.addEventListener('input', (e) => {
-          const i = Number(e.target.dataset.subIdx);
-          const field = e.target.dataset.subField;
-          state.subArticles[i][field] = e.target.value;
-          saveState();
-          renderPreview();
-        });
-      });
+        // LZW圧縮（最小コードサイズ8）
+        _lzwEncode(indices) {
+          const minCodeSize = 8;
+          const clearCode = 1 << minCodeSize;
+          const eofCode = clearCode + 1;
 
-      container.querySelectorAll('[data-sub-img]').forEach(input => {
-        input.addEventListener('change', (e) => {
-          const i = Number(e.currentTarget.dataset.subImg);
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            state.subArticles[i].image = ev.target.result;
-            saveState();
-            renderSubArticlesEditor();
-            renderPreview();
-            showToast('サブ記事に写真を挿入しました');
+          const subBlocks = [];
+          let curBlock = [];
+          let bitBuf = 0;
+          let bitCount = 0;
+
+          const writeBits = (code, size) => {
+            bitBuf |= (code << bitCount);
+            bitCount += size;
+            while (bitCount >= 8) {
+              curBlock.push(bitBuf & 0xff);
+              bitBuf >>= 8;
+              bitCount -= 8;
+              if (curBlock.length === 255) {
+                subBlocks.push(curBlock);
+                curBlock = [];
+              }
+            }
           };
-          reader.readAsDataURL(file);
-        });
-      });
 
-      container.querySelectorAll('[data-clear-sub-img]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const i = Number(e.currentTarget.dataset.clearSubImg);
-          state.subArticles[i].image = '';
-          saveState();
-          renderSubArticlesEditor();
-          renderPreview();
-          showToast('サブ記事の写真を外しました');
-        });
-      });
+          let dict = new Map();
+          let codeSize = minCodeSize + 1;
+          let nextCode = eofCode + 1;
 
-      container.querySelectorAll('[data-remove-sub]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const i = Number(e.currentTarget.dataset.removeSub);
-          state.subArticles.splice(i, 1);
-          saveState();
-          renderSubArticlesEditor();
-          renderPreview();
-          showToast('サブ記事を削除しました');
-        });
-      });
-    }
+          const resetDict = () => {
+            dict.clear();
+            codeSize = minCodeSize + 1;
+            nextCode = eofCode + 1;
+          };
 
-    function renderPreview() {
-      const canvas = $('newspaper-canvas');
-      canvas.className = `paper-sheet theme-${state.theme || 'classic'}`;
+          writeBits(clearCode, codeSize);
+          let prefix = indices[0];
 
-      $('prev-paper-title').textContent = state.paperTitle || '社内新聞';
-      $('prev-issue-badge').textContent = state.issue || '号外';
-      $('prev-tagline').textContent = state.tagline || '';
-      $('prev-publisher').textContent = state.publisher ? `発行：${state.publisher}` : '';
-      $('prev-date-issue').textContent = `${formatDateJa(state.date)} 発行`;
+          for (let i = 1; i < indices.length; i++) {
+            const k = indices[i];
+            const key = (prefix << 8) | k;
+            if (dict.has(key)) {
+              prefix = dict.get(key);
+            } else {
+              writeBits(prefix, codeSize);
+              if (nextCode < 4096) {
+                dict.set(key, nextCode++);
+                if (nextCode > (1 << codeSize) && codeSize < 12) {
+                  codeSize++;
+                }
+              } else {
+                writeBits(clearCode, codeSize);
+                resetDict();
+              }
+              prefix = k;
+            }
+          }
 
-      // フッター表記を配信モード（社内用 / 外部発信）で自動切替
-      const pubName = state.publisher || '株式会社○○';
-      const year = (state.date || '').slice(0, 4) || new Date().getFullYear();
-      if (state.mode === 'external') {
-        $('prev-footer-pub').textContent = `© ${year} ${pubName} All Rights Reserved.`;
-        $('prev-footer-right').textContent = state.qrUrl ? `公式案内: ${state.qrUrl}` : '広報・ニュースレター';
-      } else {
-        $('prev-footer-pub').textContent = `${pubName} ｜ 社内限定・無断転載禁止`;
-        $('prev-footer-right').textContent = 'Created with 社内新聞メーカー';
-      }
+          writeBits(prefix, codeSize);
+          writeBits(eofCode, codeSize);
 
-      // 自社ロゴ
-      const logoImg = $('prev-logo-image');
-      if (state.logoImage) {
-        logoImg.src = state.logoImage;
-        logoImg.classList.remove('hidden');
-      } else {
-        logoImg.src = '';
-        logoImg.classList.add('hidden');
-      }
+          if (bitCount > 0) {
+            curBlock.push(bitBuf & 0xff);
+          }
+          if (curBlock.length > 0) {
+            subBlocks.push(curBlock);
+          }
 
-      // トップ記事
-      $('prev-lead-title').textContent = state.leadTitle || '';
-      $('prev-lead-sub').textContent = state.leadSub || '';
-      $('prev-lead-author').textContent = state.leadAuthor ? `文：${state.leadAuthor}` : '';
-      $('prev-lead-body').textContent = state.leadBody || '';
-
-      const imgWrap = $('prev-lead-image-wrap');
-      const leadGrid = $('prev-lead-content-grid');
-      if (state.leadImage) {
-        $('prev-lead-image').src = state.leadImage;
-        $('prev-lead-caption').textContent = state.leadCaption || '';
-        imgWrap.classList.remove('hidden');
-        leadGrid.className = 'grid grid-cols-12 gap-3 items-start';
-        imgWrap.className = 'col-span-5';
-        $('prev-lead-body').className = 'article-body col-span-7';
-      } else {
-        imgWrap.classList.add('hidden');
-        leadGrid.className = 'grid grid-cols-1 gap-2';
-        $('prev-lead-body').className = 'article-body';
-      }
-
-      // サブ記事
-      const subGrid = $('prev-sub-grid');
-      const count = state.subArticles.length;
-      if (count === 0) {
-        subGrid.innerHTML = '';
-        subGrid.className = 'hidden';
-      } else {
-        const colsClass = count === 1 ? 'grid-cols-1' : (count === 2 ? 'grid-cols-2' : 'grid-cols-3');
-        subGrid.className = `grid ${colsClass} gap-4 pt-1`;
-        subGrid.innerHTML = state.subArticles.map((art, i) => `
-          <div class="${i > 0 ? 'border-l accent-border/30 pl-3' : ''} space-y-1.5">
-            ${art.category ? `<span class="inline-block text-[7pt] font-bold accent-text border border-current px-1.5 py-0.2 rounded-sm">${escapeHtml(art.category)}</span>` : ''}
-            <h3 class="text-[11pt] font-black leading-snug">${escapeHtml(art.title)}</h3>
-            ${art.image ? `<img src="${art.image}" alt="${escapeHtml(art.title)}" class="w-full h-24 object-cover border accent-border/40 rounded-sm">` : ''}
-            <p class="article-body-sm">${escapeHtml(art.body)}</p>
-          </div>
-        `).join('');
-      }
-
-      // ハイライト・予定・編集後記
-      $('prev-highlight-title').textContent = state.highlightTitle || '今月のピックアップ';
-      $('prev-highlight-value').textContent = state.highlightValue || '';
-      $('prev-highlight-desc').textContent = state.highlightDesc || '';
-
-      const scheduleLines = (state.schedule || '').split('\n').map(l => l.trim()).filter(Boolean);
-      $('prev-schedule').innerHTML = scheduleLines.length
-        ? scheduleLines.map(line => `<li>${escapeHtml(line)}</li>`).join('')
-        : '<li class="opacity-50">予定・お知らせはありません</li>';
-
-      $('prev-footer-note').textContent = state.footerNote || '';
-
-      // QRコード表示
-      const qrWrap = $('prev-qr-wrap');
-      const qrUrl = (state.qrUrl || '').trim();
-      if (qrUrl) {
-        const qrImg = $('prev-qr-img');
-        qrImg.style.display = '';
-        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(qrUrl)}`;
-        $('prev-qr-label').textContent = state.qrLabel || '詳しくはこちら';
-        qrWrap.classList.remove('hidden');
-      } else {
-        qrWrap.classList.add('hidden');
-      }
-    }
-
-    // メモ・箇条書きからのローカル自動記事生成
-    function autoGenerateFromMemo() {
-      const raw = ($('input-auto-memo').value || '').trim();
-      if (!raw) {
-        showToast('メモや箇条書きを入力してください');
-        return;
-      }
-      const tone = $('auto-tone').value;
-      const lines = raw
-        .split('\n')
-        .map(l => l.replace(/^[・\-\*●■◆\d\.\)\s]+/, '').trim())
-        .filter(Boolean);
-
-      if (lines.length === 0) return;
-
-      const scheduleLines = lines.filter(l => /(\d+月\d+日|\d+\/\d+|毎週|来月|締切|開催|予定|ミーティング|相談会)/.test(l));
-      const articleLines = lines.filter(l => !scheduleLines.includes(l));
-      const leadLine = articleLines[0] || lines[0];
-      const subLines = articleLines.slice(1, 4);
-
-      if (tone === 'external') {
-        state.mode = 'external';
-        state.theme = 'modern';
-        state.leadAuthor = '広報担当';
-      } else if (tone === 'sports') {
-        state.mode = 'external';
-        state.theme = 'sports';
-        state.leadAuthor = '編集部・現地担当';
-      } else if (tone === 'logistics') {
-        state.mode = 'internal';
-        state.theme = 'classic';
-        state.leadAuthor = '安全管理者';
-      } else if (tone === 'team') {
-        state.mode = 'internal';
-        state.theme = 'warm';
-        state.leadAuthor = 'リーダー・広報';
-      } else {
-        state.mode = 'internal';
-        state.theme = 'classic';
-        state.leadAuthor = '編集部';
-      }
-
-      state.leadTitle = leadLine.length > 26 ? leadLine.slice(0, 26) + '…' : leadLine;
-      state.leadSub = tone === 'sports'
-        ? '注目の試合結果・ハイライトを一挙速報！'
-        : (tone === 'external'
-          ? '最新のお知らせと今後の取り組みをご紹介します'
-          : '日々の取り組みと共有ポイントをまとめました');
-      state.leadBody = tone === 'sports'
-        ? `${leadLine}！\n\n熱い戦いのポイントと今後の試合予定をまとめました。次戦も全力で応援していきましょう！`
-        : `${leadLine}。\n\n関係者一同で情報を共有し、より良い品質と体制づくりを進めてまいります。今後のスケジュールや詳細は各コーナーをご確認ください。`;
-
-      if (subLines.length > 0) {
-        state.subArticles = subLines.map((txt, idx) => ({
-          category: tone === 'sports' ? `速報${idx + 1}` : (tone === 'external' ? 'お知らせ' : `トピック${idx + 1}`),
-          title: txt.length > 18 ? txt.slice(0, 18) + '…' : txt,
-          body: tone === 'sports'
-            ? `${txt}。今後の活躍からも目が離せません！`
-            : `${txt}。引き続き確認・ご対応をお願いいたします。`,
-          image: ''
-        }));
-      }
-
-      if (scheduleLines.length > 0) {
-        state.schedule = scheduleLines.join('\n');
-      }
-
-      state.highlightTitle = tone === 'sports'
-        ? '🔥 注目スコア・記録'
-        : (tone === 'external' ? '✨ 今月の注目情報' : '🏆 今月のピックアップ');
-      const scoreMatch = raw.match(/(\d+\s*[-−–]\s*\d+)/);
-      const numMatch = raw.match(/(\d+(?:\.\d+)?\s*(?:%|件|日|名|倍|円|km|勝|連勝|得点|点))/);
-      state.highlightValue = scoreMatch ? `スコア ${scoreMatch[1]}` : (numMatch ? numMatch[1] : (tone === 'sports' ? '全力応援！' : '重点推進中'));
-      state.highlightDesc = 'メモ内容をもとに自動抽出した注目ポイントです。';
-
-      state.footerNote = tone === 'sports'
-        ? '次の試合も熱い応援で盛り上げていきましょう！SNSでのシェアも大歓迎です。'
-        : (tone === 'external'
-          ? '最後までお読みいただきありがとうございます。ご不明点はお気軽にお問い合わせください。'
-          : '今月も情報共有を大切にしながら、無理なく着実に進めていきましょう！');
-
-      saveState();
-      syncInputsFromState();
-      showToast('✨ メモから新聞記事を自動生成しました');
-    }
-
-    // テキスト版コピー（SNS・LINE・Slack・Notion向け）
-    async function copyPlainText() {
-      const subText = (state.subArticles || []).map(a => `■ [${a.category || 'トピック'}] ${a.title}\n${a.body}`).join('\n\n');
-      const schedText = (state.schedule || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => `・${l}`).join('\n');
-      const lines = [
-        `📰 ${state.paperTitle}（${state.issue} / ${formatDateJa(state.date)}）`,
-        state.tagline ? `〜 ${state.tagline} 〜` : '',
-        '━━━━━━━━━━━━━━━━━━',
-        `【TOP】${state.leadTitle}`,
-        state.leadSub ? `＞ ${state.leadSub}` : '',
-        '',
-        state.leadBody,
-        '',
-        subText,
-        '',
-        `【${state.highlightTitle || 'ピックアップ'}】${state.highlightValue}`,
-        state.highlightDesc,
-        '',
-        '【今後の予定・お知らせ】',
-        schedText || '・なし',
-        '',
-        `【編集後記】${state.footerNote}`,
-        state.qrUrl ? `🔗 詳細・案内: ${state.qrUrl}` : '',
-        `発行：${state.publisher}`
-      ].filter(Boolean).join('\n');
-
-      try {
-        await navigator.clipboard.writeText(lines);
-        showToast('📋 テキスト版をコピーしました！');
-      } catch (e) {
-        showToast('コピーに失敗しました');
-      }
-    }
-
-    // プレビュー拡大縮小
-    function applyZoom() {
-      const canvas = $('newspaper-canvas');
-      canvas.style.transform = `scale(${currentZoom / 100})`;
-      $('zoom-label').textContent = `${currentZoom}%`;
-    }
-
-    function autoFitZoomOnMobile() {
-      if (window.innerWidth < 1024) {
-        const avail = Math.max(280, window.innerWidth - 24);
-        const sheetPx = 794; // 210mm ≒ 794px
-        currentZoom = Math.min(100, Math.max(40, Math.floor((avail / sheetPx) * 100)));
-        applyZoom();
-      } else {
-        currentZoom = 100;
-        applyZoom();
-      }
-    }
-
-    // バックナンバー管理
-    function loadArchives() {
-      try {
-        const raw = localStorage.getItem(ARCHIVE_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveArchives(list) {
-      try {
-        localStorage.setItem(ARCHIVE_KEY, JSON.stringify(list));
-      } catch (e) {
-        showToast('容量上限により保存できませんでした（画像を小さくしてお試しください）');
-      }
-    }
-
-    function renderArchiveList() {
-      $('archive-current-label').textContent = `${state.paperTitle || '社内新聞'} ／ ${state.issue || '号外'}（${formatDateJa(state.date)}）`;
-      const container = $('archive-list');
-      const list = loadArchives();
-      if (list.length === 0) {
-        container.innerHTML = '<div class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">まだ保存されたバックナンバーはありません</div>';
-        return;
-      }
-      container.innerHTML = list.map((item, idx) => `
-        <div class="flex items-center justify-between gap-2 p-3 bg-white border border-slate-200 rounded-xl shadow-sm">
-          <div class="min-w-0">
-            <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.paperTitle)}（${escapeHtml(item.issue)}）</div>
-            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(formatDateJa(item.date))} ｜ ${escapeHtml(item.leadTitle)}</div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" data-restore-archive="${idx}" class="text-[11px] font-bold bg-sky-50 text-sky-700 hover:bg-sky-100 px-2.5 py-1 rounded-lg transition">読込</button>
-            <button type="button" data-delete-archive="${idx}" class="text-[11px] font-bold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg transition">削除</button>
-          </div>
-        </div>
-      `).join('');
-
-      container.querySelectorAll('[data-restore-archive]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const i = Number(e.currentTarget.dataset.restoreArchive);
-          const target = loadArchives()[i];
-          if (!target) return;
-          state = JSON.parse(JSON.stringify(target));
-          saveState();
-          syncInputsFromState();
-          $('archive-modal').classList.add('hidden');
-          $('archive-modal').classList.remove('flex');
-          showToast('バックナンバーを読み込みました');
-        });
-      });
-
-      container.querySelectorAll('[data-delete-archive]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const i = Number(e.currentTarget.dataset.deleteArchive);
-          const updated = loadArchives();
-          updated.splice(i, 1);
-          saveArchives(updated);
-          renderArchiveList();
-          showToast('バックナンバーを削除しました');
-        });
-      });
-    }
-
-    // GAS送信
-    async function sendToSpreadsheet() {
-      const url = ($('input-gas-url').value || '').trim();
-      if (!url) {
-        showToast('GASのウェブアプリURLを入力してください');
-        return;
-      }
-      localStorage.setItem(GAS_URL_KEY, url);
-      const payload = {
-        date: state.date,
-        paperTitle: state.paperTitle,
-        issue: state.issue,
-        publisher: state.publisher,
-        tagline: state.tagline,
-        leadTitle: state.leadTitle,
-        leadSub: state.leadSub,
-        leadAuthor: state.leadAuthor,
-        leadBody: state.leadBody,
-        subCount: state.subArticles.length,
-        highlightTitle: state.highlightTitle,
-        highlightValue: state.highlightValue,
-        schedule: state.schedule,
-        footerNote: state.footerNote,
-        qrUrl: state.qrUrl
-      };
-      try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        showToast('📤 スプレッドシートへ送信しました');
-      } catch (e) {
-        showToast('送信に失敗しました。URLをご確認ください');
-      }
-    }
-
-    // 初期化・イベント設定
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      syncInputsFromState();
-      autoFitZoomOnMobile();
-
-      // モバイルタブ切替
-      $('tab-edit').addEventListener('click', () => {
-        $('editor-pane').classList.remove('hidden');
-        $('preview-pane').classList.add('hidden');
-        $('tab-edit').className = 'flex-1 py-2.5 text-sm font-bold text-sky-400 border-b-2 border-sky-400 transition';
-        $('tab-preview').className = 'flex-1 py-2.5 text-sm font-semibold text-slate-300 border-b-2 border-transparent transition';
-      });
-      $('tab-preview').addEventListener('click', () => {
-        $('editor-pane').classList.add('hidden');
-        $('preview-pane').classList.remove('hidden');
-        $('preview-pane').classList.add('flex');
-        $('tab-preview').className = 'flex-1 py-2.5 text-sm font-bold text-sky-400 border-b-2 border-sky-400 transition';
-        $('tab-edit').className = 'flex-1 py-2.5 text-sm font-semibold text-slate-300 border-b-2 border-transparent transition';
-        autoFitZoomOnMobile();
-      });
-
-      // 自動生成
-      $('btn-auto-generate').addEventListener('click', autoGenerateFromMemo);
-
-      // 配信モード切替（社内用 / 外部発信）
-      document.querySelectorAll('.mode-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.mode = btn.dataset.mode;
-          updateModeButtons();
-          saveState();
-          renderPreview();
-          showToast(state.mode === 'external' ? '📢 外部発信（社外広報）モードに切り替えました' : '🏢 社内用（限定配布）モードに切り替えました');
-        });
-      });
-
-      // テーマ切替
-      document.querySelectorAll('.theme-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.theme = btn.dataset.theme;
-          updateThemeButtons();
-          saveState();
-          renderPreview();
-        });
-      });
-
-      // テキスト入力の双方向バインド
-      const fieldMap = {
-        'input-paper-title': 'paperTitle',
-        'input-issue': 'issue',
-        'input-date': 'date',
-        'input-publisher': 'publisher',
-        'input-tagline': 'tagline',
-        'input-lead-title': 'leadTitle',
-        'input-lead-sub': 'leadSub',
-        'input-lead-author': 'leadAuthor',
-        'input-lead-body': 'leadBody',
-        'input-lead-caption': 'leadCaption',
-        'input-highlight-title': 'highlightTitle',
-        'input-highlight-value': 'highlightValue',
-        'input-highlight-desc': 'highlightDesc',
-        'input-schedule': 'schedule',
-        'input-footer-note': 'footerNote',
-        'input-qr-label': 'qrLabel',
-        'input-qr-url': 'qrUrl',
-      };
-
-      Object.entries(fieldMap).forEach(([id, key]) => {
-        $(id).addEventListener('input', (e) => {
-          state[key] = e.target.value;
-          saveState();
-          renderPreview();
-        });
-      });
-
-      // サブ記事追加
-      $('btn-add-sub').addEventListener('click', () => {
-        if (!Array.isArray(state.subArticles)) state.subArticles = [];
-        if (state.subArticles.length >= 3) {
-          showToast('A4縦1ページの美観のため、サブ記事は3本まで推奨です');
+          this._w8(minCodeSize);
+          for (const blk of subBlocks) {
+            this._w8(blk.length);
+            for (let i = 0; i < blk.length; i++) this._w8(blk[i]);
+          }
+          this._w8(0); // ターミネータ
         }
-        state.subArticles.push({
-          category: 'トピック',
-          title: '新しいサブ記事の見出し',
-          body: 'ここに記事の本文を入力してください。',
-          image: ''
+
+        addFrame(rgba) {
+          // Graphic Control Extension
+          this._w8(0x21); this._w8(0xf9); this._w8(4);
+          this._w8(0x04); // Dispose: Do not dispose
+          this._w16(this.delayCs);
+          this._w8(0); this._w8(0);
+
+          // Image Descriptor
+          this._w8(0x2c);
+          this._w16(0); this._w16(0);
+          this._w16(this.width); this._w16(this.height);
+          this._w8(0);
+
+          // 画像データ（LZW）
+          const indices = this._quantize(rgba);
+          this._lzwEncode(indices);
+        }
+
+        finish() {
+          this._w8(0x3b); // Trailer
+          return new Blob([new Uint8Array(this.bytes)], { type: 'image/gif' });
+        }
+      }
+
+      // ============================================================
+      // 2. UI要素・状態管理
+      // ============================================================
+      const canvas = document.getElementById('preview-canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const dropZone = document.getElementById('drop-zone');
+      const emptyOverlay = document.getElementById('empty-overlay');
+      const fileInput = document.getElementById('file-input');
+      const fileInputSub = document.getElementById('file-input-sub');
+      const statusText = document.getElementById('status-text');
+      const btnExport = document.getElementById('btn-export');
+      const progressBox = document.getElementById('progress-box');
+      const progressLabel = document.getElementById('progress-label');
+      const progressPct = document.getElementById('progress-pct');
+      const progressBar = document.getElementById('progress-bar');
+      const resultBox = document.getElementById('result-box');
+      const resultGif = document.getElementById('result-gif');
+      const resultMeta = document.getElementById('result-meta');
+      const downloadLink = document.getElementById('download-link');
+
+      const fxEmbers = document.getElementById('fx-embers');
+      const fxShine = document.getElementById('fx-shine');
+      const fxZoom = document.getElementById('fx-zoom');
+      const fxPulse = document.getElementById('fx-pulse');
+      const fxStreaks = document.getElementById('fx-streaks');
+      const fxShake = document.getElementById('fx-shake');
+      const optWidth = document.getElementById('opt-width');
+      const optDur = document.getElementById('opt-dur');
+      const optFps = document.getElementById('opt-fps');
+      const valWidth = document.getElementById('val-width');
+      const valDur = document.getElementById('val-dur');
+      const valFps = document.getElementById('val-fps');
+
+      // 初期ダミーサイズ（1280x670比率）
+      canvas.width = 640;
+      canvas.height = 335;
+
+      let loadedImg = null;
+      let animStart = performance.now();
+      let isExporting = false;
+
+      // 決定論的な火の粉パーティクル（シームレスループ用・大増量）
+      const EMBERS = Array.from({ length: 85 }, (_, i) => ({
+        xBase: ((i * 73.13) % 100) / 100,
+        yOffset: ((i * 37.71) % 100) / 100,
+        speed: i % 5 === 0 ? 3 : (i % 2 === 0 ? 2 : 1), // 整数倍で完璧にループ
+        size: 1.4 + (i % 5) * 1.15,
+        swayAmp: 0.018 + (i % 4) * 0.012,
+        phase: (i * 1.37) % (Math.PI * 2),
+        warm: i % 4 === 0 ? '#fef08a' : (i % 2 === 0 ? '#fbbf24' : '#f97316')
+      }));
+
+      // 斜めに駆け抜ける電撃スピードライン（シームレスループ用）
+      const STREAKS = Array.from({ length: 14 }, (_, i) => ({
+        yBase: ((i * 29.7 + 7) % 100) / 100,
+        offset: ((i * 19.3) % 100) / 100,
+        speed: i % 3 === 0 ? 3 : 2,
+        len: 0.16 + (i % 4) * 0.06,
+        thick: 1.2 + (i % 3) * 1.3,
+        color: i % 3 === 0 ? '#fef08a' : (i % 2 === 0 ? '#38bdf8' : '#fb923c')
+      }));
+
+      // 設定値表示の同期
+      function syncLabels() {
+        valWidth.textContent = `${optWidth.value}px`;
+        valDur.textContent = `${Number(optDur.value).toFixed(1)}秒`;
+        valFps.textContent = `${optFps.value} fps`;
+      }
+      optWidth.addEventListener('change', syncLabels);
+      optDur.addEventListener('input', syncLabels);
+      optFps.addEventListener('input', syncLabels);
+      syncLabels();
+
+      // ============================================================
+      // 3. フレーム描画ロジック（プレビュー & 書き出し共通）
+      //    t は 0.0 〜 1.0 のシームレスループ位相
+      // ============================================================
+      function drawFrame(targetCtx, w, h, t) {
+        if (!loadedImg) return;
+
+        targetCtx.save();
+        targetCtx.clearRect(0, 0, w, h);
+
+        // インパクト鼓動（周期的に一瞬ドンッと拡大・微振動）
+        let beat = 0;
+        if (fxShake.checked) {
+          const bPhase = (t * 2) % 1;
+          beat = bPhase < 0.18 ? Math.sin((bPhase / 0.18) * Math.PI) : 0;
+        }
+
+        // ① ダイナミック・ズーム＆微パン（sin波で綺麗に元に戻る）
+        const zoomWave = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+        const scale = (fxZoom.checked ? 1.02 + 0.065 * zoomWave : 1.0) + beat * 0.025;
+        const panX = fxZoom.checked ? Math.sin(t * Math.PI * 2) * w * 0.012 : 0;
+        const panY = fxZoom.checked ? Math.cos(t * Math.PI * 4) * h * 0.008 : 0;
+        const shakeX = beat * Math.sin(t * Math.PI * 36) * w * 0.006;
+        const shakeY = beat * Math.cos(t * Math.PI * 28) * h * 0.006;
+
+        const dw = w * scale;
+        const dh = h * scale;
+        const dx = (w - dw) / 2 + panX + shakeX;
+        const dy = (h - dh) / 2 + panY + shakeY;
+        targetCtx.drawImage(loadedImg, dx, dy, dw, dh);
+
+        // ② 周辺光の脈動＋インパクト時の閃光
+        if (fxPulse.checked) {
+          const pulse = 0.12 + 0.24 * (0.5 - 0.5 * Math.cos(t * Math.PI * 4));
+          const grad = targetCtx.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.72);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, `rgba(249, 115, 22, ${Math.min(0.55, pulse + beat * 0.18).toFixed(3)})`);
+          targetCtx.fillStyle = grad;
+          targetCtx.fillRect(0, 0, w, h);
+        }
+
+        // ③ ゴールド光沢スキャン（鋭い2連フラッシュで疾走感UP）
+        if (fxShine.checked) {
+          targetCtx.save();
+          targetCtx.globalCompositeOperation = 'screen';
+          [0, 0.48].forEach((offset, idx) => {
+            const localT = (t * 1.15 + offset) % 1;
+            const sweepX = -w * 0.45 + (w * 1.9) * localT;
+            const shineW = idx === 0 ? w * 0.18 : w * 0.09;
+            const alpha = idx === 0 ? 0.4 : 0.28;
+            const sGrad = targetCtx.createLinearGradient(sweepX, 0, sweepX + shineW, h * 0.35);
+            sGrad.addColorStop(0, 'rgba(255,245,200,0)');
+            sGrad.addColorStop(0.5, `rgba(255,236,153,${alpha})`);
+            sGrad.addColorStop(1, 'rgba(255,245,200,0)');
+            targetCtx.fillStyle = sGrad;
+            targetCtx.beginPath();
+            targetCtx.moveTo(sweepX - h * 0.35, 0);
+            targetCtx.lineTo(sweepX + shineW - h * 0.35, 0);
+            targetCtx.lineTo(sweepX + shineW + h * 0.2, h);
+            targetCtx.lineTo(sweepX + h * 0.2, h);
+            targetCtx.closePath();
+            targetCtx.fill();
+          });
+          targetCtx.restore();
+        }
+
+        // ③-b 電撃スピードライン（斜めに駆け抜ける光の筋）
+        if (fxStreaks.checked) {
+          targetCtx.save();
+          targetCtx.globalCompositeOperation = 'screen';
+          for (const s of STREAKS) {
+            const prog = (t * s.speed + s.offset) % 1;
+            const x1 = -w * 0.3 + prog * w * 1.6;
+            const y1 = h * s.yBase - (prog - 0.5) * h * 0.25;
+            const x2 = x1 + w * s.len;
+            const y2 = y1 - h * s.len * 0.18;
+            const alpha = Math.sin(prog * Math.PI) * 0.65;
+
+            const lGrad = targetCtx.createLinearGradient(x1, y1, x2, y2);
+            lGrad.addColorStop(0, 'rgba(255,255,255,0)');
+            lGrad.addColorStop(0.65, s.color);
+            lGrad.addColorStop(1, 'rgba(255,255,255,0)');
+
+            targetCtx.strokeStyle = lGrad;
+            targetCtx.lineWidth = s.thick * (w / 640);
+            targetCtx.globalAlpha = alpha;
+            targetCtx.beginPath();
+            targetCtx.moveTo(x1, y1);
+            targetCtx.lineTo(x2, y2);
+            targetCtx.stroke();
+          }
+          targetCtx.restore();
+        }
+
+        // ④ 火の粉・光の粒パーティクル（下から上へ高速ループ）
+        if (fxEmbers.checked) {
+          targetCtx.save();
+          targetCtx.globalCompositeOperation = 'screen';
+          for (const p of EMBERS) {
+            const prog = (t * p.speed + p.yOffset) % 1;
+            const py = h * (1.06 - prog * 1.15);
+            const px = w * (p.xBase + Math.sin(t * Math.PI * 2 * p.speed + p.phase) * p.swayAmp);
+            const alpha = Math.sin(prog * Math.PI) * 0.95;
+            const r = p.size * (w / 640);
+
+            targetCtx.fillStyle = p.warm;
+            targetCtx.globalAlpha = alpha;
+            targetCtx.beginPath();
+            targetCtx.arc(px, py, r, 0, Math.PI * 2);
+            targetCtx.fill();
+
+            // 光のにじみ
+            targetCtx.globalAlpha = alpha * 0.38;
+            targetCtx.beginPath();
+            targetCtx.arc(px, py, r * 2.8, 0, Math.PI * 2);
+            targetCtx.fill();
+          }
+          targetCtx.restore();
+        }
+
+        // インパクト時のごく薄い白フラッシュ
+        if (fxShake.checked && beat > 0.35) {
+          targetCtx.fillStyle = `rgba(255, 248, 220, ${((beat - 0.35) * 0.22).toFixed(3)})`;
+          targetCtx.fillRect(0, 0, w, h);
+        }
+
+        targetCtx.restore();
+      }
+
+      // リアルタイムプレビューループ
+      function previewLoop(now) {
+        if (loadedImg && !isExporting) {
+          const durMs = Number(optDur.value) * 1000;
+          const t = ((now - animStart) % durMs) / durMs;
+          drawFrame(ctx, canvas.width, canvas.height, t);
+        }
+        requestAnimationFrame(previewLoop);
+      }
+      requestAnimationFrame(previewLoop);
+
+      // ============================================================
+      // 4. 画像読み込み（ファイル選択 & ドラッグ＆ドロップ）
+      // ============================================================
+      function loadImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            loadedImg = img;
+            // プレビュー表示サイズ（最大横800pxで比率維持）
+            const pw = Math.min(800, img.naturalWidth);
+            const ph = Math.round(pw * (img.naturalHeight / img.naturalWidth));
+            canvas.width = pw;
+            canvas.height = ph;
+
+            emptyOverlay.classList.add('hidden');
+            btnExport.disabled = false;
+            resultBox.classList.add('hidden');
+            statusText.textContent = `読込完了：${img.naturalWidth} × ${img.naturalHeight} px（プレビュー再生中）`;
+            animStart = performance.now();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      fileInput.addEventListener('change', (e) => loadImageFile(e.target.files[0]));
+      fileInputSub.addEventListener('change', (e) => loadImageFile(e.target.files[0]));
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('drop-active');
         });
-        saveState();
-        renderSubArticlesEditor();
-        renderPreview();
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('drop-active');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        loadImageFile(file);
       });
 
-      // サンプルプリセット読込
-      $('preset-selector').addEventListener('change', (e) => {
-        const key = e.target.value;
-        if (!key || !PRESETS[key]) return;
-        state = JSON.parse(JSON.stringify(PRESETS[key]));
-        saveState();
-        syncInputsFromState();
-        e.target.value = '';
-        showToast('サンプル記事を読み込みました');
-      });
+      // ============================================================
+      // 5. GIF書き出し処理（UIが固まらないよう非同期分割）
+      // ============================================================
+      btnExport.addEventListener('click', () => {
+        if (!loadedImg || isExporting) return;
+        isExporting = true;
+        btnExport.disabled = true;
+        resultBox.classList.add('hidden');
+        progressBox.classList.remove('hidden');
 
-      // ズーム
-      $('btn-zoom-out').addEventListener('click', () => {
-        currentZoom = Math.max(40, currentZoom - 10);
-        applyZoom();
-      });
-      $('btn-zoom-in').addEventListener('click', () => {
-        currentZoom = Math.min(130, currentZoom + 10);
-        applyZoom();
-      });
+        const outW = Number(optWidth.value);
+        const outH = Math.round(outW * (loadedImg.naturalHeight / loadedImg.naturalWidth));
+        const durSec = Number(optDur.value);
+        const fps = Number(optFps.value);
+        const totalFrames = Math.max(8, Math.round(durSec * fps));
+        const delayCs = Math.max(4, Math.round(100 / fps));
 
-      // 印刷 / コピー
-      $('btn-print').addEventListener('click', () => window.print());
-      $('btn-copy-text').addEventListener('click', copyPlainText);
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = outW;
+        offCanvas.height = outH;
+        const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
 
-      // トップ記事画像アップロード
-      $('input-lead-image').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          state.leadImage = ev.target.result;
-          $('btn-clear-image').classList.remove('hidden');
-          saveState();
-          renderPreview();
-          showToast('写真を挿入しました');
-        };
-        reader.readAsDataURL(file);
-      });
-      $('btn-clear-image').addEventListener('click', () => {
-        state.leadImage = '';
-        $('input-lead-image').value = '';
-        $('btn-clear-image').classList.add('hidden');
-        saveState();
-        renderPreview();
-        showToast('写真を外しました');
-      });
+        const encoder = new SimpleGifEncoder(outW, outH, delayCs);
+        encoder.start();
 
-      // 自社ロゴアップロード
-      $('input-logo-image').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          state.logoImage = ev.target.result;
-          $('btn-clear-logo').classList.remove('hidden');
-          saveState();
-          renderPreview();
-          showToast('自社ロゴを設定しました');
-        };
-        reader.readAsDataURL(file);
-      });
-      $('btn-clear-logo').addEventListener('click', () => {
-        state.logoImage = '';
-        $('input-logo-image').value = '';
-        $('btn-clear-logo').classList.add('hidden');
-        saveState();
-        renderPreview();
-        showToast('自社ロゴを外しました');
-      });
+        let frameIdx = 0;
 
-      // バックナンバーモーダル
-      $('input-gas-url').value = localStorage.getItem(GAS_URL_KEY) || '';
-      $('input-gas-url').addEventListener('input', (e) => {
-        localStorage.setItem(GAS_URL_KEY, e.target.value.trim());
-      });
-      $('btn-open-archive').addEventListener('click', () => {
-        renderArchiveList();
-        $('archive-modal').classList.remove('hidden');
-        $('archive-modal').classList.add('flex');
-      });
-      $('btn-close-archive').addEventListener('click', () => {
-        $('archive-modal').classList.add('hidden');
-        $('archive-modal').classList.remove('flex');
-      });
-      $('btn-save-archive').addEventListener('click', () => {
-        const list = loadArchives();
-        list.unshift(JSON.parse(JSON.stringify(state)));
-        saveArchives(list);
-        renderArchiveList();
-        showToast('💾 バックナンバーに保存しました');
-      });
-      $('btn-send-sheet').addEventListener('click', sendToSpreadsheet);
+        function step() {
+          if (frameIdx >= totalFrames) {
+            const blob = encoder.finish();
+            const url = URL.createObjectURL(blob);
+            const mb = (blob.size / (1024 * 1024)).toFixed(2);
 
-      // 初期化確認モーダル
-      $('btn-reset-confirm').addEventListener('click', () => {
-        $('confirm-modal').classList.remove('hidden');
-        $('confirm-modal').classList.add('flex');
-      });
-      $('btn-cancel-reset').addEventListener('click', () => {
-        $('confirm-modal').classList.add('hidden');
-        $('confirm-modal').classList.remove('flex');
-      });
-      $('btn-do-reset').addEventListener('click', () => {
-        localStorage.removeItem(STORAGE_KEY);
-        state = JSON.parse(JSON.stringify(PRESETS.corporate));
-        $('input-lead-image').value = '';
-        $('input-logo-image').value = '';
-        syncInputsFromState();
-        $('confirm-modal').classList.add('hidden');
-        $('confirm-modal').classList.remove('flex');
-        showToast('内容を初期化しました');
-      });
+            resultGif.src = url;
+            downloadLink.href = url;
+            resultMeta.textContent = `${outW}×${outH}px ｜ ${totalFrames}フレーム ｜ ${mb} MB`;
+            resultBox.classList.remove('hidden');
+            progressBox.classList.add('hidden');
+            statusText.textContent = `書き出し完了！（${mb} MB）下のボタンから保存できます`;
 
-      window.addEventListener('resize', autoFitZoomOnMobile);
-    });
+            isExporting = false;
+            btnExport.disabled = false;
+            return;
+          }
+
+          const t = frameIdx / totalFrames;
+          drawFrame(offCtx, outW, outH, t);
+          const imgData = offCtx.getImageData(0, 0, outW, outH);
+          encoder.addFrame(imgData.data);
+
+          frameIdx++;
+          const pct = Math.round((frameIdx / totalFrames) * 100);
+          progressLabel.textContent = `GIFエンコード中...（${frameIdx} / ${totalFrames} フレーム）`;
+          progressPct.textContent = `${pct}%`;
+          progressBar.style.width = `${pct}%`;
+
+          setTimeout(step, 0);
+        }
+
+        setTimeout(step, 20);
+      });
+    })();
   </script>
 </body>
 </html>
